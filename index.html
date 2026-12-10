@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>Mon Budget — votre argent, en toute clarté</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="firebase-config.js"></script>
+  <script type="module" src="script.js"></script>
+</head>
+<body>
+  <section class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <a class="brand auth-brand" href="#" aria-label="Mon Budget">
+        <span class="brand-icon" aria-hidden="true">M</span>
+        <span>mon<span class="brand-light">budget</span></span>
+      </a>
+      <div class="auth-heading">
+        <span class="auth-mark" aria-hidden="true">◈</span>
+        <p class="eyebrow">VOTRE ESPACE PERSONNEL</p>
+        <h1 id="auth-title">Ravi de vous retrouver</h1>
+        <p class="muted">Connectez-vous pour retrouver votre budget, en toute sécurité.</p>
+      </div>
+      <form id="auth-form">
+        <label for="auth-email">Adresse e-mail</label>
+        <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="vous@exemple.fr" required>
+        <label for="auth-password">Mot de passe</label>
+        <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="6" placeholder="6 caractères minimum" required>
+        <button class="button button-primary auth-submit" id="auth-submit" type="submit">Se connecter</button>
+      </form>
+      <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
+      <div class="auth-options">
+        <button class="text-button" id="auth-mode-toggle" type="button">Créer un compte</button>
+        <button class="text-button" id="password-reset" type="button">Mot de passe oublié ?</button>
+      </div>
+      <p class="auth-privacy"><span aria-hidden="true">●</span> Vos données sont privées et synchronisées sur votre compte.</p>
+    </div>
+  </section>
+
+  <div class="app-shell" id="app-shell" hidden>
+    <aside class="sidebar" aria-label="Navigation principale">
+      <a class="brand" href="#" aria-label="Mon Budget, accueil">
+        <span class="brand-icon" aria-hidden="true">M</span>
+        <span>mon<span class="brand-light">budget</span></span>
+      </a>
+
+      <p class="nav-caption">MENU</p>
+      <nav class="main-nav">
+        <a class="nav-link active" href="#overview"><span aria-hidden="true">◫</span> Vue d’ensemble</a>
+        <a class="nav-link" href="#transactions"><span aria-hidden="true">↕</span> Transactions</a>
+        <a class="nav-link" href="#analytics"><span aria-hidden="true">▥</span> Analyses</a>
+        <a class="nav-link" href="#goals"><span aria-hidden="true">◎</span> Mes objectifs</a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="tip-card">
+          <span class="tip-icon" aria-hidden="true">✦</span>
+          <p class="tip-title">Le saviez-vous ?</p>
+          <p>Mettre de côté un peu chaque mois, c’est déjà avancer vers vos projets.</p>
+        </div>
+        <div class="profile">
+          <span class="avatar" aria-hidden="true">B</span>
+          <span><strong id="profile-name">Mon compte</strong><small id="profile-email">Votre espace personnel</small></span>
+          <button class="profile-more" id="sign-out-button" type="button" aria-label="Se déconnecter" title="Se déconnecter">↪</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-icon" aria-hidden="true">M</span> mon<span class="brand-light">budget</span></div>
+        <div class="breadcrumb">Espace personnel <span>/</span> <strong>Vue d’ensemble</strong></div>
+        <div class="topbar-right">
+          <label class="month-picker">
+            <span class="sr-only">Mois à afficher</span>
+            <span aria-hidden="true">▦</span>
+            <select id="month-filter" aria-label="Mois à afficher"></select>
+          </label>
+          <button class="utility-button" id="export-button" type="button">Exporter JSON</button>
+          <button class="utility-button" id="import-button" type="button">Importer</button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+        </div>
+      </header>
+
+      <section class="welcome-row">
+        <div>
+          <p class="eyebrow" id="today-label">VOTRE RÉSUMÉ</p>
+          <h1>Bonjour, <span class="heading-accent" id="welcome-name">vous</span> <span aria-hidden="true">✦</span></h1>
+          <p class="muted">Voici où vous en êtes avec votre budget.</p>
+        </div>
+        <button class="button button-primary" id="scroll-to-form" type="button"><span aria-hidden="true">＋</span> Ajouter une transaction</button>
+      </section>
+
+      <div class="app-message" id="app-message" role="status" aria-live="polite" hidden></div>
+      <section class="summary-grid" aria-label="Résumé du budget">
+        <article class="summary-card balance-card">
+          <div class="card-top"><span class="card-label">Solde du mois</span><span class="metric-icon purple" aria-hidden="true">◈</span></div>
+          <p class="metric-value" id="balance-total">0 €</p>
+          <p class="metric-note"><span class="trend-dot"></span> Revenus moins dépenses</p>
+          <div class="card-sparkline purple-line" aria-hidden="true"><svg viewBox="0 0 180 38"><path d="M1 30 C20 27 21 11 40 17 S63 32 79 21 101 10 119 18 143 5 160 12 169 10 179 2"/></svg></div>
+        </article>
+        <article class="summary-card">
+          <div class="card-top"><span class="card-label">Revenus</span><span class="metric-icon green" aria-hidden="true">↙</span></div>
+          <p class="metric-value" id="income-total">0 €</p>
+          <p class="metric-note">Ce mois-ci</p>
+          <div class="card-sparkline green-line" aria-hidden="true"><svg viewBox="0 0 180 38"><path d="M1 32 C23 31 25 20 44 24 S66 11 83 18 105 3 123 12 143 8 159 10 171 3 179 2"/></svg></div>
+        </article>
+        <article class="summary-card">
+          <div class="card-top"><span class="card-label">Dépenses</span><span class="metric-icon orange" aria-hidden="true">↗</span></div>
+          <p class="metric-value" id="expense-total">0 €</p>
+          <p class="metric-note">Ce mois-ci</p>
+          <div class="card-sparkline orange-line" aria-hidden="true"><svg viewBox="0 0 180 38"><path d="M1 7 C18 10 24 24 41 16 S61 20 79 10 101 32 120 18 141 24 158 12 170 17 179 4"/></svg></div>
+        </article>
+        <article class="summary-card">
+          <div class="card-top"><span class="card-label">Épargne du mois</span><span class="metric-icon blue" aria-hidden="true">✧</span></div>
+          <p class="metric-value" id="saving-total">0 €</p>
+          <p class="metric-note" id="saving-note">Votre capacité d’épargne</p>
+          <div class="card-sparkline blue-line" aria-hidden="true"><svg viewBox="0 0 180 38"><path d="M1 31 C20 29 26 15 43 23 S65 26 80 13 102 19 119 8 143 15 160 7 172 9 179 1"/></svg></div>
+        </article>
+      </section>
+
+      <div class="content-grid">
+        <section class="panel chart-panel" id="analytics">
+          <div class="panel-heading">
+            <div><h2>Évolution de votre budget</h2><p class="muted">Revenus et dépenses sur les 6 derniers mois</p></div>
+            <span class="chart-legend"><i class="legend-income"></i> Revenus <i class="legend-expense"></i> Dépenses</span>
+          </div>
+          <div class="chart-wrap" id="budget-chart" role="img" aria-label="Graphique des revenus et dépenses des six derniers mois"></div>
+        </section>
+
+        <section class="panel form-panel" id="transaction-form-section">
+          <div class="panel-heading form-heading"><div><h2>Ajouter rapidement</h2><p class="muted">Notez une opération en quelques secondes.</p></div></div>
+          <form id="transaction-form">
+            <label for="transaction-title">Nom de l’opération</label>
+            <input id="transaction-title" name="title" type="text" placeholder="Ex. Courses du marché" maxlength="60" required>
+            <div class="form-row">
+              <div><label for="transaction-amount">Montant</label><div class="amount-input"><input id="transaction-amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required><span>€</span></div></div>
+              <div><label for="transaction-type">Type</label><select id="transaction-type" name="type"><option value="expense">Dépense</option><option value="income">Revenu</option></select></div>
+            </div>
+            <div class="form-row">
+              <div><label for="transaction-category">Catégorie</label><select id="transaction-category" name="category"></select></div>
+              <div><label for="transaction-date">Date</label><input id="transaction-date" name="date" type="date" required></div>
+            </div>
+            <button class="button button-primary submit-button" type="submit">＋ Ajouter l’opération</button>
+            <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="panel transactions-panel" id="transactions">
+          <div class="panel-heading transactions-heading">
+            <div><h2>Dernières transactions</h2><p class="muted">Vos opérations du mois sélectionné</p></div>
+            <label class="category-filter"><span class="sr-only">Filtrer par catégorie</span><select id="category-filter"><option value="all">Toutes les catégories</option></select></label>
+          </div>
+          <div class="transaction-list" id="transaction-list"></div>
+        </section>
+
+        <section class="panel goals-panel" id="goals">
+          <div class="panel-heading"><div><h2>Vos objectifs d’épargne</h2><p class="muted">Chaque petit pas compte.</p></div><button class="utility-button clear-examples-button" id="clear-examples-button" type="button">Effacer les exemples</button></div>
+          <form id="goal-form" class="goal-form">
+            <input id="goal-name" name="name" type="text" maxlength="60" placeholder="Nom de l’objectif" aria-label="Nom de l’objectif" required>
+            <input id="goal-target" name="target" type="number" min="0.01" step="0.01" placeholder="Objectif (€)" aria-label="Montant de l’objectif en euros" required>
+            <input id="goal-saved" name="saved" type="number" min="0" step="0.01" value="0" placeholder="Déjà épargné (€)" aria-label="Montant déjà épargné en euros">
+            <button class="button button-primary" type="submit" aria-label="Ajouter l’objectif">＋</button>
+          </form>
+          <div class="goals-list" id="goals-list"></div>
+          <p class="goal-message" id="goal-message" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+      <footer class="footer-note">Vos données sont synchronisées et accessibles uniquement avec votre compte <span aria-hidden="true">♥</span></footer>
+    </main>
+  </div>
+  <noscript>Cette application nécessite JavaScript pour authentifier votre compte et synchroniser vos données.</noscript>
+</body>
+</html>
