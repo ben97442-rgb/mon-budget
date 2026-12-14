@@ -32,6 +32,7 @@ let db = null;
 let sdk = null;
 let activeUser = null;
 let creatingAccount = false;
+let transactionSubmitting = false;
 let transactions = [];
 let goals = [];
 let unsubscribeTransactions = null;
@@ -292,7 +293,14 @@ function renderTransactions() {
     const amount = document.createElement("span");
     amount.className = `transaction-amount${transaction.type === "income" ? " income" : ""}`;
     amount.textContent = `${transaction.type === "income" ? "+" : "−"}${currency.format(transaction.amount)}`;
-    row.append(icon, detail, amount);
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "transaction-delete-button";
+    deleteButton.type = "button";
+    deleteButton.dataset.transactionId = transaction.id;
+    deleteButton.textContent = "🗑";
+    deleteButton.setAttribute("aria-label", `Supprimer la transaction ${transaction.title}`);
+    deleteButton.title = "Supprimer cette transaction";
+    row.append(icon, detail, amount, deleteButton);
     list.append(row);
   });
 }
@@ -489,7 +497,7 @@ async function handlePasswordReset() {
 
 async function handleTransactionSubmit(event) {
   event.preventDefault();
-  if (!activeUser) return;
+  if (!activeUser || transactionSubmitting) return;
   const data = new FormData(transactionForm);
   const amount = Number(data.get("amount"));
   const title = String(data.get("title")).trim();
@@ -500,15 +508,24 @@ async function handleTransactionSubmit(event) {
     setMessage(document.querySelector("#form-message"), "Vérifiez les informations saisies.", true);
     return;
   }
+  const submitButton = transactionForm.querySelector(".submit-button");
+  const formMessage = document.querySelector("#form-message");
+  transactionSubmitting = true;
+  submitButton.disabled = true;
+  setAppMessage("");
+  setMessage(formMessage, "");
   try {
     await sdk.addDoc(userCollection("transactions"), { title, amount, type, category: category.name, date, isExample: false });
     transactionForm.reset();
     document.querySelector("#transaction-date").value = localDateString(today);
     showCategoryOptions();
-    setMessage(document.querySelector("#form-message"), "Transaction ajoutée et synchronisée.", false);
+    setAppMessage("Transaction ajoutée !");
   } catch (error) {
     console.error("Impossible d’ajouter la transaction.", error);
-    setMessage(document.querySelector("#form-message"), "Impossible d’enregistrer la transaction. Vérifiez votre connexion et les règles Firestore.", true);
+    setMessage(formMessage, "Impossible d’enregistrer la transaction. Vérifiez votre connexion et les règles Firestore.", true);
+  } finally {
+    transactionSubmitting = false;
+    submitButton.disabled = false;
   }
 }
 
@@ -573,6 +590,23 @@ async function handleGoalListClick(event) {
   } catch (error) {
     console.error("Impossible de supprimer l’objectif.", error);
     setGoalMessage("Impossible de supprimer l’objectif. Vérifiez les règles Firestore.", true);
+  }
+}
+
+async function handleTransactionListClick(event) {
+  const button = event.target.closest(".transaction-delete-button");
+  if (!button || !activeUser || button.disabled) return;
+  const transaction = transactions.find((item) => item.id === button.dataset.transactionId);
+  if (!transaction || !window.confirm(`Supprimer la transaction « ${transaction.title} » ?`)) return;
+  button.disabled = true;
+  try {
+    await sdk.deleteDoc(sdk.doc(userCollection("transactions"), transaction.id));
+    setAppMessage("Transaction supprimée.");
+  } catch (error) {
+    console.error("Impossible de supprimer la transaction.", error);
+    setAppMessage("Impossible de supprimer la transaction. Vérifiez votre connexion et les règles Firestore.", true);
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -709,6 +743,7 @@ transactionForm.addEventListener("submit", handleTransactionSubmit);
 goalForm.addEventListener("submit", handleGoalSubmit);
 document.querySelector("#goals-list").addEventListener("submit", handleGoalListSubmit);
 document.querySelector("#goals-list").addEventListener("click", handleGoalListClick);
+document.querySelector("#transaction-list").addEventListener("click", handleTransactionListClick);
 document.querySelector("#clear-examples-button").addEventListener("click", clearExampleData);
 document.querySelector("#export-button").addEventListener("click", exportJson);
 document.querySelector("#import-button").addEventListener("click", () => importFile.click());
