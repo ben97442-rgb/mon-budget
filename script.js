@@ -115,7 +115,8 @@ function stopUserSubscriptions() {
 
 function renderProfile(user) {
   const email = user.email || "Compte personnel";
-  const firstName = email.split("@")[0];
+  const username = email.split("@")[0];
+  const firstName = username === "ben97442" ? "Bernard" : username;
   document.querySelector("#profile-name").textContent = firstName;
   document.querySelector("#profile-email").textContent = email;
   document.querySelector("#welcome-name").textContent = firstName;
